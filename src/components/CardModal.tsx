@@ -23,6 +23,18 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Confirm before discarding edits (WCAG 3.3.4-friendly: Escape, Cancel and the close button all go through this).
+  const dirty =
+    title !== (card?.title ?? '') ||
+    description !== (card?.description ?? '') ||
+    assignee !== (card?.assignee ?? '') ||
+    priority !== (card?.priority ?? 'Medium') ||
+    dueDate !== (card?.dueDate ?? '') ||
+    columnId !== (card?.columnId ?? defaultColumn)
+  const requestClose = () => {
+    if (!dirty || window.confirm('Discard your unsaved changes?')) onClose()
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
@@ -36,9 +48,9 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
   }
 
   return (
-    <Modal title="Card" onClose={onClose} onSubmit={submit}>
-      <Field label="Name">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter card name..." maxLength={200} required autoFocus />
+    <Modal title="Card" onClose={requestClose} onSubmit={submit}>
+      <Field label="Name" required>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter card name..." maxLength={200} required />
       </Field>
       <Field label="Description" labelStyle="caps">
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description..." maxLength={5000} />
@@ -67,7 +79,11 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
       <Field label="Due date" labelStyle="caps">
         <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
       </Field>
-      {error && <p className="auth-error">{error}</p>}
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
       <ModalFooter>
         {card ? (
           <Button variant="danger-text" onClick={() => onDelete(card.id)}>
@@ -77,7 +93,7 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
           <span />
         )}
         <div className="group">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={requestClose}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" disabled={busy}>

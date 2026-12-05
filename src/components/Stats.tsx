@@ -46,7 +46,7 @@ export default function Stats({ cards }: Props) {
             return (
               <div className="bar-row" key={col.id}>
                 <span className="bar-label">{col.label}</span>
-                <div className="bar-track">
+                <div className="bar-track" aria-hidden="true">
                   <div
                     className={`bar-fill status-${col.id}`}
                     style={{ width: total ? `${(n / total) * 100}%` : '0%' }}
@@ -65,7 +65,7 @@ export default function Stats({ cards }: Props) {
             return (
               <div className="bar-row" key={p}>
                 <span className="bar-label">{p}</span>
-                <div className="bar-track">
+                <div className="bar-track" aria-hidden="true">
                   <div
                     className={`bar-fill prio-${p.toLowerCase()}`}
                     style={{ width: done.length ? `${(n / done.length) * 100}%` : '0%' }}
@@ -75,7 +75,7 @@ export default function Stats({ cards }: Props) {
               </div>
             )
           })}
-          <p className="overdue">{overdue > 0 ? `⚠️ ${overdue} open task${overdue > 1 ? 's' : ''} overdue` : '✅ Nothing overdue'}</p>
+          <p className="overdue">{overdue > 0 ? `Overdue: ${overdue} open task${overdue > 1 ? 's' : ''}` : 'Nothing overdue'}</p>
         </div>
       </div>
     </section>

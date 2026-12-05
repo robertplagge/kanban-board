@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAnnounce } from './announce'
 import type { Session } from '@supabase/supabase-js'
 import Board from './components/Board'
 import BoardsPage from './components/BoardsPage'
@@ -16,6 +17,7 @@ import { useBoardRoute } from './useHashRoute'
 import { COLUMNS } from './types'
 import type { CardData, ColumnId } from './types'
 
+const UNDO_MS = 10000
 const THEME_KEY = 'kanban-board-theme'
 type Theme = 'light' | 'dark'
 
@@ -48,7 +50,7 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  if (!authReady) return <div className="loading">Loading…</div>
+  if (!authReady) return <div className="loading" role="status">Loading…</div>
   if (!session) return <Auth />
   return (
     <Shell
@@ -80,14 +82,34 @@ function Shell({ userId, email, theme, onToggleTheme }: ShellProps) {
       .finally(() => setClaimed(true))
   }, [])
 
+  // Errors stay until dismissed: auto-hiding them would fail WCAG 2.2.1 for slower readers.
+
+  // Route changes: set the page title (board pages refine it once the name loads) and move focus to the new page's heading.
+  const mainRef = useRef<HTMLElement>(null)
+  const firstRoute = useRef(true)
   useEffect(() => {
-    if (!error) return
-    const t = setTimeout(() => setError(null), 6000)
+    if (!boardId) document.title = 'My Boards – FlowBoard'
+    if (firstRoute.current) {
+      firstRoute.current = false
+      return
+    }
+    const t = setTimeout(() => (mainRef.current?.querySelector<HTMLElement>('h1') ?? mainRef.current)?.focus(), 0)
     return () => clearTimeout(t)
-  }, [error])
+  }, [boardId])
 
   return (
     <div className="app">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          // Don't touch location.hash: it drives the router.
+          e.preventDefault()
+          mainRef.current?.focus()
+        }}
+      >
+        Skip to main content
+      </a>
       <Navbar
         actions={
           <>
@@ -107,13 +129,17 @@ function Shell({ userId, email, theme, onToggleTheme }: ShellProps) {
           </button>
         </div>
       )}
-      {!claimed ? (
-        <div className="loading">Loading…</div>
-      ) : boardId ? (
-        <BoardView key={boardId} boardId={boardId} userId={userId} onError={setError} />
-      ) : (
-        <BoardsPage userId={userId} onError={setError} />
-      )}
+      <main id="main" tabIndex={-1} ref={mainRef}>
+        {!claimed ? (
+          <div className="loading" role="status">
+            Loading…
+          </div>
+        ) : boardId ? (
+          <BoardView key={boardId} boardId={boardId} userId={userId} onError={setError} />
+        ) : (
+          <BoardsPage userId={userId} onError={setError} />
+        )}
+      </main>
     </div>
   )
 }
@@ -128,6 +154,11 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
   const [cards, setCards] = useState<CardData[]>([])
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState<ModalState>(null)
+  const announce = useAnnounce()
+
+  useEffect(() => {
+    if (boardName) document.title = `${boardName} – FlowBoard`
+  }, [boardName])
 
   const reload = useCallback(
     () =>
@@ -184,9 +215,11 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
     if (id) {
       await updateCard(id, data)
       setCards((cs) => cs.map((c) => (c.id === id ? { ...c, ...data } : c)))
+      announce(`Saved ${data.title}`)
     } else {
       const card = await insertCard(boardId, data)
       setCards((cs) => (cs.some((c) => c.id === card.id) ? cs : [...cs, card]))
+      announce(`Added ${card.title} to ${COLUMNS.find((c) => c.id === card.columnId)?.label}`)
     }
     setModal(null)
   }
@@ -211,7 +244,15 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
     setModal(null)
     setCards((cs) => cs.filter((c) => c.id !== id))
     setUndoCard(card)
-    pendingDelete.current = { card, timer: setTimeout(commitDelete, 6000) }
+    pendingDelete.current = { card, timer: setTimeout(commitDelete, UNDO_MS) }
+  }
+
+  // Hovering or focusing the toast pauses the countdown so the Undo can't vanish mid-reach.
+  const pauseDelete = () => {
+    if (pendingDelete.current) clearTimeout(pendingDelete.current.timer)
+  }
+  const resumeDelete = () => {
+    if (pendingDelete.current) pendingDelete.current.timer = setTimeout(commitDelete, UNDO_MS)
   }
 
   const undoDelete = () => {
@@ -224,7 +265,10 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
   }
 
   const moveCard = (id: string, columnId: ColumnId) => {
+    const card = cards.find((c) => c.id === id)
+    if (!card || card.columnId === columnId) return
     setCards((cs) => cs.map((c) => (c.id === id ? { ...c, columnId } : c)))
+    announce(`Moved ${card.title} to ${COLUMNS.find((c) => c.id === columnId)?.label}`)
     moveCardStatus(id, columnId).catch(fail)
   }
 
@@ -239,13 +283,15 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
   return (
     <>
       <div className="board-bar">
-        <Breadcrumb name={boardName ?? '…'} meta={`${COLUMNS.length} columns`} />
+        <Breadcrumb name={boardName ?? 'Loading board…'} meta={`${COLUMNS.length} columns`} />
         <Button variant="ghost" onClick={() => setSharing(true)}>
           Share
         </Button>
       </div>
       {loading ? (
-        <div className="loading">Loading board…</div>
+        <div className="loading" role="status">
+          Loading board…
+        </div>
       ) : (
         <Board
           cards={cards}
@@ -269,7 +315,7 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
         />
       )}
       {undoCard && (
-        <Toast actionLabel="Undo" onAction={undoDelete}>
+        <Toast actionLabel="Undo" onAction={undoDelete} onPause={pauseDelete} onResume={resumeDelete}>
           Card deleted
         </Toast>
       )}

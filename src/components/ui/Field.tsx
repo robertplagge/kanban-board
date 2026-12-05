@@ -6,12 +6,17 @@ interface FieldProps {
   labelStyle?: 'default' | 'caps'
   children: ReactNode
   className?: string
+  /** Shows a visible "(required)" marker; also set `required` on the control. */
+  required?: boolean
 }
 
-export function Field({ label, labelStyle = 'default', children, className = '' }: FieldProps) {
+export function Field({ label, labelStyle = 'default', children, className = '', required }: FieldProps) {
   return (
     <label className={`ui-field ${className}`}>
-      <span className={`ui-label ui-label-${labelStyle}`}>{label}</span>
+      <span className={`ui-label ui-label-${labelStyle}`}>
+        {label}
+        {required && <span className="ui-required"> (required)</span>}
+      </span>
       {children}
     </label>
   )

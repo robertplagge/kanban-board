@@ -47,15 +47,15 @@ export default function BoardsPage({ userId, onError }: { userId: string; onErro
   }
 
   return (
-    <main className="boards-page">
+    <div className="boards-page">
       <div className="boards-head">
-        <h1>My Boards</h1>
+        <h1 tabIndex={-1}>My Boards</h1>
         <Button variant="cta" icon="plus-button" onClick={() => setCreating(true)}>
           New Board
         </Button>
       </div>
       {loading ? (
-        <p className="loading">Loading boards…</p>
+        <p className="loading" role="status">Loading boards…</p>
       ) : boards.length === 0 ? (
         <p className="loading">No boards yet. Create your first one.</p>
       ) : (
@@ -70,6 +70,6 @@ export default function BoardsPage({ userId, onError }: { userId: string; onErro
         </div>
       )}
       {creating && <CreateBoardModal onCreate={create} onClose={() => setCreating(false)} />}
-    </main>
+    </div>
   )
 }

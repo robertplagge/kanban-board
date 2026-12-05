@@ -7,7 +7,7 @@ interface NavbarProps {
 
 export default function Navbar({ actions }: NavbarProps) {
   return (
-    <nav className="ui-navbar">
+    <nav className="ui-navbar" aria-label="Main">
       <div className="ui-navbar-brand">
         <a href="#/" className="ui-navbar-logo">
           <Logo />
@@ -27,8 +27,8 @@ export function Breadcrumb({ name, meta }: { name: string; meta?: string }) {
   return (
     <div className="ui-breadcrumb">
       <a href="#/">Boards</a>
-      <span className="sep">/</span>
-      <h1>{name}</h1>
+      <span className="sep" aria-hidden="true">/</span>
+      <h1 tabIndex={-1}>{name}</h1>
       {meta && <span className="meta">{meta}</span>}
     </div>
   )

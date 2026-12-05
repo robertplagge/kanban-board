@@ -100,7 +100,11 @@ export default function ShareModal({ boardId, isOwner, userId, onClose, onLeft }
           </li>
         ))}
       </ul>
-      {error && <p className="auth-error">{error}</p>}
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
     </Modal>
   )
 }
