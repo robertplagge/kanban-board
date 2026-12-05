@@ -25,14 +25,14 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setMessage({ text: error.message, error: true })
     } else if (mode === 'magic') {
-      const { error } = await supabase.auth.signInWithOtp({ email })
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })
       setMessage(
         error
           ? { text: error.message, error: true }
           : { text: 'Check your email for a sign-in link.', error: false },
       )
     } else {
-      const { data, error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
       if (error) setMessage({ text: error.message, error: true })
       else if (!data.session)
         setMessage({ text: 'Check your email to confirm your account, then sign in.', error: false })
@@ -72,7 +72,7 @@ export default function Auth() {
         </Field>
         {mode !== 'magic' && (
           <Field label="Password">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 6} maxLength={72} />
           </Field>
         )}
         {message && <p className={message.error ? 'auth-error' : 'auth-info'}>{message.text}</p>}

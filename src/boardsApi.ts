@@ -5,9 +5,10 @@ interface BoardRow {
   id: string
   name: string
   created_at: string
+  created_by: string
 }
 
-export const boardFromRow = (r: BoardRow): Board => ({ id: r.id, name: r.name, createdAt: r.created_at })
+export const boardFromRow = (r: BoardRow): Board => ({ id: r.id, name: r.name, createdAt: r.created_at, createdBy: r.created_by })
 
 export async function fetchBoards(): Promise<Board[]> {
   const { data, error } = await supabase.from('boards').select('*').order('created_at')

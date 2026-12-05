@@ -24,4 +24,5 @@ export interface Board {
   id: string
   name: string
   createdAt: string // ISO timestamp
+  createdBy: string // owner's user id
 }

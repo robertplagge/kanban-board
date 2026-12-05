@@ -8,6 +8,8 @@ import Auth from './components/Auth'
 import ThemeToggle from './components/ThemeToggle'
 import { Avatar, Breadcrumb, Button, Navbar, Toast } from './components/ui'
 import { supabase } from './supabase'
+import ShareModal from './components/ShareModal'
+import { claimInvites } from './membersApi'
 import { fetchBoard } from './boardsApi'
 import { fetchCards, fromRow, insertCard, moveCardStatus, removeCard, updateCard } from './cardsApi'
 import { useBoardRoute } from './useHashRoute'
@@ -50,6 +52,7 @@ export default function App() {
   if (!session) return <Auth />
   return (
     <Shell
+      userId={session.user.id}
       email={session.user.email ?? ''}
       theme={theme}
       onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -58,15 +61,24 @@ export default function App() {
 }
 
 interface ShellProps {
+  userId: string
   email: string
   theme: Theme
   onToggleTheme: () => void
 }
 
 /** Navbar + error banner + the current route (dashboard or a board). */
-function Shell({ email, theme, onToggleTheme }: ShellProps) {
+function Shell({ userId, email, theme, onToggleTheme }: ShellProps) {
   const boardId = useBoardRoute()
   const [error, setError] = useState<string | null>(null)
+  const [claimed, setClaimed] = useState(false)
+
+  // Accept any pending board invites for this (confirmed) email before loading boards.
+  useEffect(() => {
+    claimInvites()
+      .catch(() => {})
+      .finally(() => setClaimed(true))
+  }, [])
 
   useEffect(() => {
     if (!error) return
@@ -95,15 +107,23 @@ function Shell({ email, theme, onToggleTheme }: ShellProps) {
           </button>
         </div>
       )}
-      {boardId ? <BoardView key={boardId} boardId={boardId} onError={setError} /> : <BoardsPage onError={setError} />}
+      {!claimed ? (
+        <div className="loading">Loading…</div>
+      ) : boardId ? (
+        <BoardView key={boardId} boardId={boardId} userId={userId} onError={setError} />
+      ) : (
+        <BoardsPage userId={userId} onError={setError} />
+      )}
     </div>
   )
 }
 
 type ModalState = { card: CardData | null; columnId?: ColumnId } | null
 
-function BoardView({ boardId, onError }: { boardId: string; onError: (msg: string | null) => void }) {
+function BoardView({ boardId, userId, onError }: { boardId: string; userId: string; onError: (msg: string | null) => void }) {
   const [boardName, setBoardName] = useState<string | null>(null)
+  const [ownerId, setOwnerId] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [missing, setMissing] = useState(false)
   const [cards, setCards] = useState<CardData[]>([])
   const [loading, setLoading] = useState(true)
@@ -122,7 +142,12 @@ function BoardView({ boardId, onError }: { boardId: string; onError: (msg: strin
 
   useEffect(() => {
     fetchBoard(boardId)
-      .then((b) => (b ? setBoardName(b.name) : setMissing(true)))
+      .then((b) => {
+        if (b) {
+          setBoardName(b.name)
+          setOwnerId(b.createdBy)
+        } else setMissing(true)
+      })
       .catch((e: Error) => onError(e.message))
     reload().finally(() => setLoading(false))
     // Realtime: teammates' changes to this board's cards appear live.
@@ -213,7 +238,12 @@ function BoardView({ boardId, onError }: { boardId: string; onError: (msg: strin
 
   return (
     <>
-      <Breadcrumb name={boardName ?? '…'} meta={`${COLUMNS.length} columns`} />
+      <div className="board-bar">
+        <Breadcrumb name={boardName ?? '…'} meta={`${COLUMNS.length} columns`} />
+        <Button variant="ghost" onClick={() => setSharing(true)}>
+          Share
+        </Button>
+      </div>
       {loading ? (
         <div className="loading">Loading board…</div>
       ) : (
@@ -226,6 +256,18 @@ function BoardView({ boardId, onError }: { boardId: string; onError: (msg: strin
         />
       )}
       <Stats cards={cards} />
+      {sharing && (
+        <ShareModal
+          boardId={boardId}
+          isOwner={ownerId === userId}
+          userId={userId}
+          onClose={() => setSharing(false)}
+          onLeft={() => {
+            setSharing(false)
+            window.location.hash = '/'
+          }}
+        />
+      )}
       {undoCard && (
         <Toast actionLabel="Undo" onAction={undoDelete}>
           Card deleted

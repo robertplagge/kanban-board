@@ -9,7 +9,7 @@ import CreateBoardModal from './CreateBoardModal'
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
-export default function BoardsPage({ onError }: { onError: (msg: string | null) => void }) {
+export default function BoardsPage({ userId, onError }: { userId: string; onError: (msg: string | null) => void }) {
   const [boards, setBoards] = useState<Board[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
@@ -64,6 +64,7 @@ export default function BoardsPage({ onError }: { onError: (msg: string | null) 
             <button key={b.id} className="project-board" onClick={() => openBoard(b.id)}>
               <span className="project-board-title">{b.name}</span>
               <span className="project-board-date">{formatDate(b.createdAt)}</span>
+              {b.createdBy !== userId && <span className="shared-tag">Shared with you</span>}
             </button>
           ))}
         </div>

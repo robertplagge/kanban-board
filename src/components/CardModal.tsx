@@ -38,13 +38,13 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
   return (
     <Modal title="Card" onClose={onClose} onSubmit={submit}>
       <Field label="Name">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter card name..." required autoFocus />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter card name..." maxLength={200} required autoFocus />
       </Field>
       <Field label="Description" labelStyle="caps">
-        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description..." />
+        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description..." maxLength={5000} />
       </Field>
       <Field label="Assignee">
-        <Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Who is responsible? (optional)" />
+        <Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Who is responsible? (optional)" maxLength={100} />
       </Field>
       <div className="form-row">
         <Field label="Status" labelStyle="caps">
