@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Board from './components/Board'
 import BoardsPage from './components/BoardsPage'
@@ -6,7 +6,7 @@ import Stats from './components/Stats'
 import CardModal from './components/CardModal'
 import Auth from './components/Auth'
 import ThemeToggle from './components/ThemeToggle'
-import { Avatar, Breadcrumb, Button, Navbar } from './components/ui'
+import { Avatar, Breadcrumb, Button, Navbar, Toast } from './components/ui'
 import { supabase } from './supabase'
 import { fetchBoard } from './boardsApi'
 import { fetchCards, fromRow, insertCard, moveCardStatus, removeCard, updateCard } from './cardsApi'
@@ -68,6 +68,12 @@ function Shell({ email, theme, onToggleTheme }: ShellProps) {
   const boardId = useBoardRoute()
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (!error) return
+    const t = setTimeout(() => setError(null), 6000)
+    return () => clearTimeout(t)
+  }, [error])
+
   return (
     <div className="app">
       <Navbar
@@ -81,7 +87,14 @@ function Shell({ email, theme, onToggleTheme }: ShellProps) {
           </>
         }
       />
-      {error && <div className="banner">{error}</div>}
+      {error && (
+        <div className="banner" role="alert">
+          <span>{error}</span>
+          <button type="button" className="banner-close" aria-label="Dismiss" onClick={() => setError(null)}>
+            ×
+          </button>
+        </div>
+      )}
       {boardId ? <BoardView key={boardId} boardId={boardId} onError={setError} /> : <BoardsPage onError={setError} />}
     </div>
   )
@@ -141,22 +154,48 @@ function BoardView({ boardId, onError }: { boardId: string; onError: (msg: strin
     reload() // resync with the server after a failed optimistic update
   }
 
-  const saveCard = (data: Omit<CardData, 'id'>, id?: string) => {
-    setModal(null)
+  // Throws on failure so the modal stays open with the user's edits.
+  const saveCard = async (data: Omit<CardData, 'id'>, id?: string) => {
     if (id) {
+      await updateCard(id, data)
       setCards((cs) => cs.map((c) => (c.id === id ? { ...c, ...data } : c)))
-      updateCard(id, data).catch(fail)
     } else {
-      insertCard(boardId, data)
-        .then((card) => setCards((cs) => (cs.some((c) => c.id === card.id) ? cs : [...cs, card])))
-        .catch(fail)
+      const card = await insertCard(boardId, data)
+      setCards((cs) => (cs.some((c) => c.id === card.id) ? cs : [...cs, card]))
     }
+    setModal(null)
+  }
+
+  // Delete with undo: hide the card now, really delete after the toast expires.
+  const pendingDelete = useRef<{ card: CardData; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const [undoCard, setUndoCard] = useState<CardData | null>(null)
+
+  const commitDelete = () => {
+    const p = pendingDelete.current
+    if (!p) return
+    clearTimeout(p.timer)
+    pendingDelete.current = null
+    setUndoCard(null)
+    removeCard(p.card.id).catch(fail)
   }
 
   const deleteCard = (id: string) => {
+    const card = cards.find((c) => c.id === id)
+    if (!card) return
+    commitDelete() // finish any earlier pending delete first
     setModal(null)
     setCards((cs) => cs.filter((c) => c.id !== id))
-    removeCard(id).catch(fail)
+    setUndoCard(card)
+    pendingDelete.current = { card, timer: setTimeout(commitDelete, 6000) }
+  }
+
+  const undoDelete = () => {
+    const p = pendingDelete.current
+    if (!p) return
+    clearTimeout(p.timer)
+    pendingDelete.current = null
+    setUndoCard(null)
+    setCards((cs) => (cs.some((c) => c.id === p.card.id) ? cs : [...cs, p.card]))
   }
 
   const moveCard = (id: string, columnId: ColumnId) => {
@@ -187,6 +226,11 @@ function BoardView({ boardId, onError }: { boardId: string; onError: (msg: strin
         />
       )}
       <Stats cards={cards} />
+      {undoCard && (
+        <Toast actionLabel="Undo" onAction={undoDelete}>
+          Card deleted
+        </Toast>
+      )}
       {modal && (
         <CardModal
           card={modal.card}

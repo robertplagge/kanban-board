@@ -116,3 +116,6 @@ h1, h2, h3, p { margin: 0; }
   .card-delete { opacity: 1; }
   .card:hover, .project-board:hover { transform: none; }
 }
+
+.banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.banner-close { background: none; border: 0; color: inherit; font-size: var(--text-lg, 18px); line-height: 1; cursor: pointer; padding: 0 var(--space-1); }

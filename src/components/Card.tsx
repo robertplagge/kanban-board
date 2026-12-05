@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { CardData } from '../types'
-import { Button, IconButton, PriorityBadge } from './ui'
+import { IconButton, PriorityBadge } from './ui'
 
 interface Props {
   card: CardData
@@ -19,24 +19,7 @@ function formatDate(iso: string): string {
 }
 
 export default function Card({ card, onEdit, onDelete }: Props) {
-  const [confirming, setConfirming] = useState(false)
   const [dragging, setDragging] = useState(false)
-
-  if (confirming) {
-    return (
-      <article className="card confirm">
-        <p className="ui-confirm-text">Delete "{card.title}"?</p>
-        <div className="confirm-actions">
-          <Button variant="danger-text" onClick={() => onDelete(card.id)}>
-            Delete
-          </Button>
-          <Button variant="ghost" className="btn-sm" onClick={() => setConfirming(false)}>
-            Cancel
-          </Button>
-        </div>
-      </article>
-    )
-  }
 
   return (
     <article
@@ -59,14 +42,14 @@ export default function Card({ card, onEdit, onDelete }: Props) {
           className="card-delete"
           onClick={(e) => {
             e.stopPropagation()
-            setConfirming(true)
+            onDelete(card.id)
           }}
         />
       </div>
       {card.description && <p className="card-desc">{card.description}</p>}
       <div className="card-meta">
         <PriorityBadge priority={card.priority} />
-        <span className="assignee">{card.assignee}</span>
+        <span className="assignee">{card.assignee || 'Unassigned'}</span>
       </div>
       <div className="due">Due {formatDate(card.dueDate)}</div>
     </article>

@@ -20,7 +20,7 @@ export function Modal({ title, onClose, onSubmit, width = 512, children }: Modal
 
   const Body = onSubmit ? 'form' : 'div'
   return (
-    <div className="ui-overlay" onMouseDown={onClose}>
+    <div className="ui-overlay" onMouseDown={onSubmit ? undefined : onClose}>
       <Body
         className="ui-modal"
         style={{ maxWidth: width }}

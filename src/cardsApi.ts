@@ -7,7 +7,7 @@ interface CardRow {
   description: string
   assignee: string
   priority: Priority
-  due_date: string
+  due_date: string | null
   status: ColumnId
 }
 
@@ -17,7 +17,7 @@ export const fromRow = (r: CardRow): CardData => ({
   description: r.description,
   assignee: r.assignee,
   priority: r.priority,
-  dueDate: r.due_date,
+  dueDate: r.due_date ?? '',
   columnId: r.status,
 })
 
@@ -26,7 +26,7 @@ const toRow = (c: Omit<CardData, 'id'>) => ({
   description: c.description,
   assignee: c.assignee,
   priority: c.priority,
-  due_date: c.dueDate,
+  due_date: c.dueDate || null,
   status: c.columnId,
 })
 

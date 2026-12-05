@@ -8,7 +8,7 @@ interface Props {
   card: CardData | null
   /** Status preselected for a new card (from a column's "Add card"). */
   defaultColumn?: ColumnId
-  onSave: (data: Omit<CardData, 'id'>, id?: string) => void
+  onSave: (data: Omit<CardData, 'id'>, id?: string) => Promise<void>
   onDelete: (id: string) => void
   onClose: () => void
 }
@@ -20,11 +20,19 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
   const [priority, setPriority] = useState<Priority>(card?.priority ?? 'Medium')
   const [dueDate, setDueDate] = useState(card?.dueDate ?? '')
   const [columnId, setColumnId] = useState<ColumnId>(card?.columnId ?? defaultColumn)
-  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    onSave({ title: title.trim(), description: description.trim(), assignee: assignee.trim(), priority, dueDate, columnId }, card?.id)
+    setBusy(true)
+    setError(null)
+    try {
+      await onSave({ title: title.trim(), description: description.trim(), assignee: assignee.trim(), priority, dueDate, columnId }, card?.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the card. Your changes are kept, so try again.')
+      setBusy(false)
+    }
   }
 
   return (
@@ -36,7 +44,7 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a description..." />
       </Field>
       <Field label="Assignee">
-        <Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Who is responsible?" required />
+        <Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Who is responsible? (optional)" />
       </Field>
       <div className="form-row">
         <Field label="Status" labelStyle="caps">
@@ -57,40 +65,25 @@ export default function CardModal({ card, defaultColumn = 'backlog', onSave, onD
         </Field>
       </div>
       <Field label="Due date" labelStyle="caps">
-        <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+        <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
       </Field>
+      {error && <p className="auth-error">{error}</p>}
       <ModalFooter>
-        {card && confirming ? (
-          <>
-            <span className="ui-confirm-text">Delete this card?</span>
-            <div className="group">
-              <Button variant="danger-text" onClick={() => onDelete(card.id)}>
-                Yes, delete
-              </Button>
-              <Button variant="ghost" onClick={() => setConfirming(false)}>
-                Keep
-              </Button>
-            </div>
-          </>
+        {card ? (
+          <Button variant="danger-text" onClick={() => onDelete(card.id)}>
+            Delete card
+          </Button>
         ) : (
-          <>
-            {card ? (
-              <Button variant="danger-text" onClick={() => setConfirming(true)}>
-                Delete card
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="group">
-              <Button variant="ghost" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit">
-                Save
-              </Button>
-            </div>
-          </>
+          <span />
         )}
+        <div className="group">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            {busy ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
       </ModalFooter>
     </Modal>
   )
