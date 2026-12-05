@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import Board from './components/Board'
+import BoardsPage from './components/BoardsPage'
+import Stats from './components/Stats'
+import CardModal from './components/CardModal'
+import Auth from './components/Auth'
+import ThemeToggle from './components/ThemeToggle'
+import { Avatar, Breadcrumb, Button, Navbar } from './components/ui'
+import { supabase } from './supabase'
+import { fetchBoard } from './boardsApi'
+import { fetchCards, fromRow, insertCard, moveCardStatus, removeCard, updateCard } from './cardsApi'
+import { useBoardRoute } from './useHashRoute'
+import { COLUMNS } from './types'
+import type { CardData, ColumnId } from './types'
+
+const THEME_KEY = 'kanban-board-theme'
+type Theme = 'light' | 'dark'
+
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    /* ignore */
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [theme, setTheme] = useState<Theme>(initialTheme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthReady(true)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (!authReady) return <div className="loading">Loading…</div>
+  if (!session) return <Auth />
+  return (
+    <Shell
+      email={session.user.email ?? ''}
+      theme={theme}
+      onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+    />
+  )
+}
+
+interface ShellProps {
+  email: string
+  theme: Theme
+  onToggleTheme: () => void
+}
+
+/** Navbar + error banner + the current route (dashboard or a board). */
+function Shell({ email, theme, onToggleTheme }: ShellProps) {
+  const boardId = useBoardRoute()
+  const [error, setError] = useState<string | null>(null)
+
+  return (
+    <div className="app">
+      <Navbar
+        actions={
+          <>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            <Avatar name={email} />
+            <Button variant="ghost" className="nav-signout" onClick={() => supabase.auth.signOut()}>
+              Sign out
+            </Button>
+          </>
+        }
+      />
+      {error && <div className="banner">{error}</div>}
+      {boardId ? <BoardView key={boardId} boardId={boardId} onError={setError} /> : <BoardsPage onError={setError} />}
+    </div>
+  )
+}
+
+type ModalState = { card: CardData | null; columnId?: ColumnId } | null
+
+function BoardView({ boardId, onError }: { boardId: string; onError: (msg: string | null) => void }) {
+  const [boardName, setBoardName] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [cards, setCards] = useState<CardData[]>([])
+  const [loading, setLoading] = useState(true)
+  const [modal, setModal] = useState<ModalState>(null)
+
+  const reload = useCallback(
+    () =>
+      fetchCards(boardId)
+        .then((c) => {
+          setCards(c)
+          onError(null)
+        })
+        .catch((e: Error) => onError(e.message)),
+    [boardId, onError],
+  )
+
+  useEffect(() => {
+    fetchBoard(boardId)
+      .then((b) => (b ? setBoardName(b.name) : setMissing(true)))
+      .catch((e: Error) => onError(e.message))
+    reload().finally(() => setLoading(false))
+    // Realtime: teammates' changes to this board's cards appear live.
+    const channel = supabase
+      .channel(`cards-${boardId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'cards', filter: `board_id=eq.${boardId}` },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const id = (payload.old as { id: string }).id
+            setCards((cs) => cs.filter((c) => c.id !== id))
+          } else {
+            const card = fromRow(payload.new as Parameters<typeof fromRow>[0])
+            setCards((cs) =>
+              cs.some((c) => c.id === card.id) ? cs.map((c) => (c.id === card.id ? card : c)) : [...cs, card],
+            )
+          }
+        },
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [boardId, reload, onError])
+
+  const fail = (e: unknown) => {
+    onError(e instanceof Error ? e.message : 'Something went wrong')
+    reload() // resync with the server after a failed optimistic update
+  }
+
+  const saveCard = (data: Omit<CardData, 'id'>, id?: string) => {
+    setModal(null)
+    if (id) {
+      setCards((cs) => cs.map((c) => (c.id === id ? { ...c, ...data } : c)))
+      updateCard(id, data).catch(fail)
+    } else {
+      insertCard(boardId, data)
+        .then((card) => setCards((cs) => (cs.some((c) => c.id === card.id) ? cs : [...cs, card])))
+        .catch(fail)
+    }
+  }
+
+  const deleteCard = (id: string) => {
+    setModal(null)
+    setCards((cs) => cs.filter((c) => c.id !== id))
+    removeCard(id).catch(fail)
+  }
+
+  const moveCard = (id: string, columnId: ColumnId) => {
+    setCards((cs) => cs.map((c) => (c.id === id ? { ...c, columnId } : c)))
+    moveCardStatus(id, columnId).catch(fail)
+  }
+
+  if (missing) {
+    return (
+      <p className="loading">
+        This board doesn't exist. <a href="#/">Back to boards</a>
+      </p>
+    )
+  }
+
+  return (
+    <>
+      <Breadcrumb name={boardName ?? '…'} meta={`${COLUMNS.length} columns`} />
+      {loading ? (
+        <div className="loading">Loading board…</div>
+      ) : (
+        <Board
+          cards={cards}
+          onMove={moveCard}
+          onEdit={(card) => setModal({ card })}
+          onDelete={deleteCard}
+          onAddCard={(columnId) => setModal({ card: null, columnId })}
+        />
+      )}
+      <Stats cards={cards} />
+      {modal && (
+        <CardModal
+          card={modal.card}
+          defaultColumn={modal.columnId}
+          onSave={saveCard}
+          onDelete={deleteCard}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </>
+  )
+}
