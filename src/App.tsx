@@ -161,11 +161,11 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
   }, [boardName])
 
   const reload = useCallback(
-    () =>
+    (clearError = true) =>
       fetchCards(boardId)
         .then((c) => {
           setCards(c)
-          onError(null)
+          if (clearError) onError(null)
         })
         .catch((e: Error) => onError(e.message)),
     [boardId, onError],
@@ -207,7 +207,7 @@ function BoardView({ boardId, userId, onError }: { boardId: string; userId: stri
 
   const fail = (e: unknown) => {
     onError(e instanceof Error ? e.message : 'Something went wrong')
-    reload() // resync with the server after a failed optimistic update
+    reload(false) // resync with the server after a failed optimistic update, keeping the error visible
   }
 
   // Throws on failure so the modal stays open with the user's edits.

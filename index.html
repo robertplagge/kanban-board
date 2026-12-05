@@ -3,13 +3,212 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FlowBoard</title>
+    <title>FlowBoard: simple kanban boards for teams</title>
+    <meta
+      name="description"
+      content="FlowBoard is a simple kanban board app. Plan work in four columns, share boards with your team by email, and see progress at a glance."
+    />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FlowBoard" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="FlowBoard: simple kanban boards for teams" />
+    <meta
+      property="og:description"
+      content="Plan work in four columns, share boards with your team by email, and see progress at a glance."
+    />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="FlowBoard logo above the headline 'Kanban boards that keep your team moving' and a four-column board: Backlog, In Progress, In Review, Done."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FlowBoard: simple kanban boards for teams" />
+    <meta
+      name="twitter:description"
+      content="Plan work in four columns, share boards with your team by email, and see progress at a glance."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="FlowBoard logo above the headline 'Kanban boards that keep your team moving' and a four-column board: Backlog, In Progress, In Review, Done."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "__SITE_URL__/#organization",
+            "name": "FlowBoard",
+            "url": "__SITE_URL__/",
+            "logo": "__SITE_URL__/icon-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "__SITE_URL__/#website",
+            "name": "FlowBoard",
+            "url": "__SITE_URL__/",
+            "inLanguage": "en",
+            "publisher": { "@id": "__SITE_URL__/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "__SITE_URL__/#app",
+            "name": "FlowBoard",
+            "description": "FlowBoard is a simple web-based kanban board app. Plan work in four columns, share boards with your team by email, and see progress at a glance.",
+            "url": "__SITE_URL__/",
+            "image": "__SITE_URL__/og-image.png",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "en",
+            "publisher": { "@id": "__SITE_URL__/#organization" },
+            "featureList": [
+              "Four-column kanban boards: Backlog, In Progress, In Review and Done",
+              "Drag and drop, or a keyboard-friendly Move to menu on every card",
+              "Share boards with teammates by email",
+              "Live updates when teammates change a shared board",
+              "Cards with description, assignee, priority and due date",
+              "Progress ring and charts, with overdue tracking",
+              "Undo for deleted cards",
+              "Light and dark mode"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "__SITE_URL__/#faq",
+            "mainEntity": "__FAQ_ENTITIES__"
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/landing.css" />
+    <script>
+      // Old app links lived on the root URL (/#/boards/<id>): send them to the app.
+      if (/^#\/boards\//.test(location.hash)) location.replace('/app/' + location.hash)
+      // Match the app's saved theme, else the OS setting (same storage key as the app).
+      try {
+        var t = localStorage.getItem('kanban-board-theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <a class="skip-link" href="#content">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" href="/">FlowBoard</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn btn-outline" href="/app/">Sign in</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <h1>Kanban boards that keep your team moving</h1>
+        <p class="lead">
+          FlowBoard is a simple kanban board app. Add cards, move them from Backlog to Done, share the board with
+          your team by email, and see progress at a glance.
+        </p>
+        <p><a class="btn btn-primary" href="/app/">Get started</a></p>
+      </section>
+
+      <section aria-labelledby="glance-h">
+        <h2 id="glance-h">FlowBoard at a glance</h2>
+        <dl class="facts">
+          <div><dt>What it is</dt><dd>A web-based kanban board app for tracking tasks as cards</dd></div>
+          <div><dt>Columns</dt><dd>Backlog, In Progress, In Review, Done</dd></div>
+          <div><dt>Moving cards</dt><dd>Drag and drop, or the "Move to" menu on each card</dd></div>
+          <div><dt>Teamwork</dt><dd>Invite people to a board by email; changes appear live</dd></div>
+          <div><dt>Sign-in</dt><dd>Email and password, or a magic link sent by email</dd></div>
+          <div><dt>Appearance</dt><dd>Light and dark mode</dd></div>
+        </dl>
+      </section>
+
+      <section id="features" aria-labelledby="features-h">
+        <h2 id="features-h">What you get</h2>
+        <ul class="features">
+          <li>
+            <h3>Four clear columns</h3>
+            <p>Every board has Backlog, In Progress, In Review and Done, so everyone reads the same workflow.</p>
+          </li>
+          <li>
+            <h3>Drag, or use the keyboard</h3>
+            <p>Drag a card to a new column, or choose "Move to" on the card. Both work the same way.</p>
+          </li>
+          <li>
+            <h3>Share with your team</h3>
+            <p>Invite people by email. Changes your teammates make appear on your board live.</p>
+          </li>
+          <li>
+            <h3>Cards with the details</h3>
+            <p>Give each card a description, an assignee, a priority (High, Medium, Low) and a due date.</p>
+          </li>
+          <li>
+            <h3>Progress at a glance</h3>
+            <p>A progress ring and charts show completed work, cards by status, and overdue tasks.</p>
+          </li>
+          <li>
+            <h3>Light and dark mode</h3>
+            <p>FlowBoard follows your device setting, and you can switch at any time.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="how-h">
+        <h2 id="how-h">How it works</h2>
+        <ol class="steps">
+          <li><strong>Create a board.</strong> Name it after a project or a sprint.</li>
+          <li><strong>Add cards.</strong> Use "Add card" at the bottom of any column.</li>
+          <li><strong>Move work forward.</strong> Drag cards, or use "Move to", as the work progresses.</li>
+          <li><strong>Invite your team.</strong> Share the board by email from the Share button.</li>
+        </ol>
+        <p><a class="btn btn-primary" href="/app/">Create your first board</a></p>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-h">
+        <h2 id="faq-h">Frequently asked questions</h2>
+        <h3>What is FlowBoard?</h3>
+        <p>
+          FlowBoard is a web-based kanban board app. You track tasks as cards on a board with four columns and
+          share the board with teammates.
+        </p>
+        <h3>How do I sign in?</h3>
+        <p>Use an email and password, or ask for a magic link that signs you in from your email.</p>
+        <h3>Can my team edit the same board?</h3>
+        <p>
+          Yes. The owner invites people by email. Invited people get access the next time they sign in with that
+          email address, and members can leave a board at any time.
+        </p>
+        <h3>Can I undo a deleted card?</h3>
+        <p>Yes. After you delete a card, an Undo button appears for a few seconds.</p>
+        <h3>Can I use FlowBoard without a mouse?</h3>
+        <p>
+          Yes. Cards open with the keyboard, and the "Move to" menu on each card changes its column without dragging.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>FlowBoard</p>
+      <a href="/app/">Sign in</a>
+    </footer>
   </body>
 </html>

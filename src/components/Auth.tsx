@@ -25,14 +25,14 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setMessage({ text: error.message, error: true })
     } else if (mode === 'magic') {
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/app/` } })
       setMessage(
         error
           ? { text: error.message, error: true }
           : { text: 'Check your email for a sign-in link.', error: false },
       )
     } else {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/app/` } })
       if (error) setMessage({ text: error.message, error: true })
       else if (!data.session)
         setMessage({ text: 'Check your email to confirm your account, then sign in.', error: false })
