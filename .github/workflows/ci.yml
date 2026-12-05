@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push: # every branch, so each push is tested
   pull_request:
+  workflow_dispatch:
 
 # Cancel superseded runs on the same branch/PR.
 concurrency:
