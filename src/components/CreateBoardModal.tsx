@@ -15,8 +15,8 @@ export default function CreateBoardModal({ onCreate, onClose }: Props) {
   }
   return (
     <Modal title="Create board" onClose={onClose} onSubmit={submit} width={448}>
-      <Field label="Board name">
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Product Roadmap" maxLength={100} required autoFocus />
+      <Field label="Board name" required>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Product Roadmap" maxLength={100} required />
       </Field>
       <div className="modal-buttons">
         <Button variant="ghost" onClick={onClose}>

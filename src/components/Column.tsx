@@ -46,7 +46,7 @@ export default function Column({ id, label, cards, onMove, onEdit, onDelete, onA
         {cards.length === 0 ? (
           <EmptyState text="Drop a card here or add one below" />
         ) : (
-          cards.map((card) => <Card key={card.id} card={card} onEdit={onEdit} onDelete={onDelete} />)
+          cards.map((card) => <Card key={card.id} card={card} onEdit={onEdit} onDelete={onDelete} onMove={onMove} />)
         )}
       </div>
       <Button variant="ghost" icon="plus" className="column-add" onClick={() => onAddCard(id)}>

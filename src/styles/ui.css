@@ -20,17 +20,18 @@
 .ui-btn-primary { background: var(--color-primary); color: var(--color-text-on-accent); }
 .ui-btn-cta { background: var(--color-cta); color: var(--color-text-on-accent); }
 .ui-btn-ghost:hover { background: var(--color-surface-muted); filter: none; }
-.ui-btn-danger-text { height: auto; padding: 0; color: var(--color-danger); font-size: var(--text-sm); line-height: var(--leading-sm); letter-spacing: var(--tracking-sm); }
-.ui-btn-link { height: auto; padding: 0; color: var(--color-primary); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-sm); }
+.ui-btn-danger-text { height: auto; min-height: 24px; padding: 0; color: var(--color-danger); font-size: var(--text-sm); line-height: var(--leading-sm); letter-spacing: var(--tracking-sm); }
+.ui-btn-link { height: auto; min-height: 24px; padding: 0; color: var(--color-primary); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-sm); }
 .ui-btn-block { width: 100%; }
 .ui-icon-btn {
-  display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: none; background: none;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 4px; border: none; background: none;
   color: var(--color-text-muted); border-radius: var(--radius-sm); cursor: pointer;
   transition: color var(--duration-base) ease, transform var(--duration-base) ease, background-color var(--duration-base) ease;
 }
 .ui-icon-btn:hover { color: var(--color-text); background: var(--color-surface-muted); transform: scale(1.1); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ui-btn:focus-visible, .ui-icon-btn:focus-visible, .ui-control:focus-visible {
-  outline: none; box-shadow: 0 0 0 3px var(--color-focus-ring);
+  outline: 2px solid var(--color-primary); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-focus-ring);
 }
 
 /* Fields */
@@ -39,13 +40,13 @@
 .ui-label-default { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: var(--weight-medium); letter-spacing: var(--tracking-sm); color: var(--color-text); }
 .ui-label-caps { font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-medium); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
 .ui-control {
-  width: 100%; padding: 10px var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  width: 100%; padding: 10px var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
   background: var(--color-surface); color: var(--color-text);
   font: var(--weight-regular) var(--text-md)/normal var(--font-sans); letter-spacing: var(--tracking-md);
   transition: background-color var(--duration-base) ease, border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
 }
 .ui-control::placeholder { color: var(--color-text-muted); }
-.ui-control:focus { background: var(--color-focus-bg); border-color: transparent; }
+.ui-control:focus { background: var(--color-focus-bg); border-color: var(--color-primary); }
 .ui-textarea { resize: vertical; min-height: 80px; line-height: var(--leading-md); padding: var(--space-2) var(--space-3); }
 .ui-select { appearance: auto; }
 
@@ -68,6 +69,7 @@
 /* Modal */
 .ui-overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: var(--space-4); background: var(--color-backdrop); animation: ui-fade-in 0.18s ease-out; }
 .ui-modal { width: 100%; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--color-surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-modal); animation: ui-modal-in 0.22s var(--ease-spring); }
+.ui-modal:focus, .ui-modal:focus-visible { outline: none; }
 .ui-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .ui-modal-header h2 { margin: 0; font-size: var(--text-lg); line-height: var(--leading-lg); font-weight: var(--weight-medium); letter-spacing: var(--tracking-lg); }
 .ui-modal-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: 17px; border-top: 1px solid var(--color-border); }

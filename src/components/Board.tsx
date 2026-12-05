@@ -12,7 +12,7 @@ interface Props {
 
 export default function Board({ cards, onMove, onEdit, onDelete, onAddCard }: Props) {
   return (
-    <main className="board">
+    <div className="board">
       {COLUMNS.map((col) => (
         <Column
           key={col.id}
@@ -25,6 +25,6 @@ export default function Board({ cards, onMove, onEdit, onDelete, onAddCard }: Pr
           onAddCard={onAddCard}
         />
       ))}
-    </main>
+    </div>
   )
 }

@@ -50,13 +50,12 @@ export default function Auth() {
         <p>Sign in to manage your boards</p>
       </div>
       <form className="auth-card" onSubmit={submit}>
-        <div className="toggle" role="tablist">
+        <div className="toggle" role="group" aria-label="Sign-in method">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
-              role="tab"
-              aria-selected={mode === t.id}
+              aria-pressed={mode === t.id}
               className={`toggle-item${mode === t.id ? ' active' : ''}`}
               onClick={() => {
                 setMode(t.id)
@@ -67,15 +66,19 @@ export default function Auth() {
             </button>
           ))}
         </div>
-        <Field label="Email Address">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoFocus />
+        <Field label="Email Address" required>
+          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
         </Field>
         {mode !== 'magic' && (
-          <Field label="Password">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 6} maxLength={72} />
+          <Field label="Password" required>
+            <Input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 6} maxLength={72} />
           </Field>
         )}
-        {message && <p className={message.error ? 'auth-error' : 'auth-info'}>{message.text}</p>}
+        {message && (
+          <p className={message.error ? 'auth-error' : 'auth-info'} role={message.error ? 'alert' : 'status'}>
+            {message.text}
+          </p>
+        )}
         <Button variant="primary" type="submit" fullWidth disabled={busy}>
           {busy ? 'Please wait…' : action}
         </Button>
