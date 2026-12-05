@@ -1,8 +1,14 @@
 {
+  "buildCommand": "npm test && npm run build",
   "headers": [
     {
       "source": "/app/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }
